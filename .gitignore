@@ -226,3 +226,6 @@ __marimo__/
 images/
 anthracnose_countertest.jpg
 test.jpg
+
+# Web server
+src/uploads/
