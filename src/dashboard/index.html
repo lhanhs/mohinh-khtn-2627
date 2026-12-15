@@ -1,34 +1,34 @@
-
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <title>Hello, world!</title>
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1"
-    />
-    <meta name="description" content="" />
-    <link rel="stylesheet" type="text/css" href="style.css" />
-    <link rel="icon" href="favicon.png" />
-  </head>
-    <body>
-    <main class="container">
-        <span class="tag">✦ Your journey starts here</span>
-
-        <h1>Hello, World.</h1>
-
-        <p>
-        A little bit of code, a little bit of creativity,
-        and a whole lot of possibilities.
-        </p>
-
-        <a href="#" class="button">Explore the future →</a>
-
-        <div class="footer">
-        MADE WITH ♥ AND A LITTLE BIT OF CSS
-        </div>
-    </main>
-    <script src="script.js"></script>
-    </body>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Processor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container">
+    <h1>Image Processor</h1>
+    <p>Upload an image to process it on the server.</p>
+    <div class="panel">
+        <input
+            type="file"
+            id="imageInput"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+        >
+        <br><br>
+        <button id="uploadButton" onclick="uploadImage()">
+            Upload & Process
+        </button>
+        <p id="status"></p>
+    </div>
+    <div class="panel hidden" id="resultPanel">
+        <h2>Uploaded Image</h2>
+        <img id="uploadedImage" alt="Uploaded image">
+        <h2>Processing Result</h2>
+        <pre id="result"></pre>
+    </div>
+</div>
+<script src="script.js"></script>
+</body>
 </html>
