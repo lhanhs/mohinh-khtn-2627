@@ -14,7 +14,7 @@ import mimetypes
 import warnings
 from vc import VC
 
-vc = VC("images")
+vc = VC("../images")
 vc.build()
 
 print("Notice: Press Ctrl+C to stop.")
