@@ -223,6 +223,6 @@ __marimo__/
 .streamlit/secrets.toml
 
 # Dataset
-src/images/
+images/
 anthracnose_countertest.jpg
 test.jpg
