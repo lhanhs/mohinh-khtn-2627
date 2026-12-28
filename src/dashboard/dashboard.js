@@ -112,35 +112,54 @@ events.onerror = function() {
 // CAMERA REMOTE CONTROL
 // =====================================
 
+
 async function captureNow() {
     const button = document.getElementById("captureBtn");
     const status = document.getElementById("cameraStatus");
 
+    console.log("[CAMERA] Button clicked!");
+
     button.disabled = true;
     button.textContent = "Đang gửi yêu cầu...";
-
     status.textContent = "Đang liên hệ máy chủ...";
 
     try {
         const response = await fetch("/api/camera/capture", {
             method: "POST",
             headers: {
-                "Content-Type": "application/json"
+                "Content-Type": "application/json",
+                "ngrok-skip-browser-warning": "true"
             },
+            body: JSON.stringify({}),
             cache: "no-store"
         });
 
-        const data = await response.json();
+        const raw = await response.text();
+
+        console.log("[CAMERA] HTTP:", response.status);
+        console.log("[CAMERA] Response:", raw);
+
+        let data;
+
+        try {
+            data = JSON.parse(raw);
+        } catch {
+            throw new Error(
+                `Invalid server response: ${raw.slice(0, 150)}`
+            );
+        }
 
         if (!response.ok || !data.success) {
-            throw new Error(data.error || `HTTP ${response.status}`);
+            throw new Error(
+                data.error || `HTTP ${response.status}`
+            );
         }
 
         status.textContent =
             "Đã gửi lệnh! Đang chờ ESP32-CAM...";
 
     } catch (error) {
-        console.error("Capture error:", error);
+        console.error("[CAMERA] Capture failed:", error);
 
         status.textContent = "Lỗi: " + error.message;
 
@@ -149,3 +168,8 @@ async function captureNow() {
         button.textContent = "Chụp ảnh ngay";
     }
 }
+
+// Register click event explicitly
+const captureButton = document.getElementById("captureBtn");
+
+captureButton.addEventListener("click", captureNow);

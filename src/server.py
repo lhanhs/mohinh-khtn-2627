@@ -331,12 +331,18 @@ class Handler(SimpleHTTPRequestHandler):
     # POST REQUESTS
     # ========================================
 
+
     def do_POST(self):
 
         path = self.path.split("?", 1)[0]
         global capture_pending
 
-        if self.path == "/api/camera/capture":
+        # ========================================
+        # REQUEST CAMERA CAPTURE
+        # ========================================
+
+        if path == "/api/camera/capture":
+
             with capture_lock:
                 capture_pending = True
 
@@ -345,45 +351,27 @@ class Handler(SimpleHTTPRequestHandler):
             print("Capture pending: True")
             print("===================================\n")
 
-            response = {
-                "success": True,
-                "message": "Capture command queued"
-            }
-
-            body = json.dumps(response).encode("utf-8")
-
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
-            return
-
-        self.send_error(404, "Not Found")
-        # REQUEST CAMERA CAPTURE
-        if path == "/api/camera/capture":
-
-            with capture_lock:
-                capture_pending = True
-
             self.send_json({
                 "success": True,
                 "message": "Capture command queued"
             })
 
             return
+
+        # ========================================
+        # IMAGE UPLOAD
+        # ========================================
+
         if path != "/upload":
 
             self.send_json(
                 {"error": "Endpoint not found"},
                 404
             )
+
             return
 
-
         try:
-
             # READ REQUEST SIZE
             content_length = int(
                 self.headers.get("Content-Length", "0")
