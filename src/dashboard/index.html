@@ -1,34 +1,148 @@
+
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Image Processor</title>
+
+    <title>Bảng tổng quan AGRIGUARD™</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-<div class="container">
-    <h1>Image Processor</h1>
-    <p>Upload an image to process it on the server.</p>
-    <div class="panel">
-        <input
-            type="file"
-            id="imageInput"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-        >
-        <br><br>
-        <button id="uploadButton" onclick="uploadImage()">
-            Upload & Process
-        </button>
-        <p id="status"></p>
+
+    <!-- HEADER -->
+    <header class="header">
+
+        <div class="header-left">
+            <p>AGRIGUARD™</p>
+        </div>
+
+        <div class="header-right">
+            <a href="">Chi tiết</a>
+        </div>
+
+    </header>
+
+
+    <!-- MAIN CONTENT -->
+    <div class="content">
+
+        <!-- SIDEBAR -->
+        <nav class="sidebar">
+
+            <a href="index.html">Trang chủ</a>
+            <a href="">Sức khoẻ</a>
+            <a href="">Tình trạng</a>
+            <a href="baocao.html">Báo cáo</a>
+
+        </nav>
+
+
+        <!-- MAIN DASHBOARD -->
+        <main class="main">
+
+            <section class="box" id="box-1">
+
+                <!-- DASHBOARD TITLE -->
+                <h2>Luồng hình ảnh camera</h2>
+
+
+                <!-- CONNECTION STATUS -->
+                <div id="connection-status">
+                    Đang kết nối...
+                </div>
+                <!-- CAMERA CONTROLS -->
+                <div class="camera-controls">
+                    <button
+                        id="captureBtn"
+                        type="button"
+                        onclick="captureNow()">
+                        Chụp ảnh ngay
+                    </button>
+
+                    <p id="cameraStatus">Camera sẵn sàng</p>
+                    <p id="cameraStatus">
+                        Camera đang chờ lệnh...
+                    </p>
+
+                </div>
+
+
+                <!-- UPLOADED IMAGE -->
+                <div class="dashboard-image">
+
+                    <img
+                        id="result-image"
+                        src=""
+                        alt="Uploaded plant"
+                        style="display: none;"
+                    >
+
+                </div>
+
+
+                <!-- RECOGNITION RESULTS -->
+                <div class="result-container">
+
+                    <h3>Kết quả nhận dạng</h3>
+
+                    <p>
+                        Prediction:
+                        <strong id="prediction">Đang chờ...</strong>
+                    </p>
+
+                    <p>
+                        Similarity:
+                        <strong id="similarity">--</strong>
+                    </p>
+
+                    <p>
+                        Rejected:
+                        <strong id="rejected">--</strong>
+                    </p>
+
+
+                    <!-- OTHER MATCHES -->
+                    <h3>Các kết quả khớp khác</h3>
+
+                    <ul id="matches">
+                        <li>Chưa có kết quả.</li>
+                    </ul>
+
+
+                    <!-- LAST UPDATE -->
+                    <p>
+                        Cập nhật lần cuối:
+                        <span id="timestamp">--</span>
+                    </p>
+
+                </div>
+
+            </section>
+            <section class="box" id="box-2">
+                <h2>Sức khoẻ</h2>
+                <p>Tuổi cây: 25 ngày<br>
+                Giai đoạn: đang nở hoa<br>
+                Lần tưới cuối: 1 ngày trước<br>
+                Cập nhật lần cuối: --
+                </p>
+            </section>
+            <section class="box" id="box-3">
+                <h2>Lời khuyên</h2>
+                <p>Cây sắp trưởng thành. Cần chủ động quan sát và bảo vệ cây tránh bệnh, chết cây.</p>
+
+            </section>
+
+        </main>
+
     </div>
-    <div class="panel hidden" id="resultPanel">
-        <h2>Uploaded Image</h2>
-        <img id="uploadedImage" alt="Uploaded image">
-        <h2>Processing Result</h2>
-        <pre id="result"></pre>
-    </div>
-</div>
-<script src="script.js"></script>
+
+
+    <!-- REAL-TIME DASHBOARD SCRIPT -->
+    <script src="dashboard.js"></script>
+
 </body>
 </html>

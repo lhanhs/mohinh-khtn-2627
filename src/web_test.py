@@ -3,7 +3,7 @@ import sys
 import json
 URL = "https://deduct-moocher-gulf.ngrok-free.dev/upload"
 # URL = "http://127.0.0.1:8000/upload"
-IMAGE_PATH = "../anthracnose_countertest.jpg"
+IMAGE_PATH = "test_images/test.jpg"
 try:
     with open(IMAGE_PATH, "rb") as image:
         response = requests.post(
