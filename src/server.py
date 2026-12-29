@@ -246,21 +246,6 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        # ESP32 CAMERA COMMAND POLLING
-        if path == "/api/camera/command":
-
-            with capture_lock:
-                should_capture = capture_pending
-                capture_pending = False
-
-            if should_capture:
-                print("[ESP32] Capture command delivered!")
-
-            self.send_json({
-                "capture": should_capture
-            })
-
-            return
         # REAL-TIME EVENTS
         if path == "/events":
 
