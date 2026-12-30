@@ -1,65 +1,144 @@
-
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Bảng tổng quan AGRIGUARD™</title>
-
+    <title>Sức khỏe cây | AGRIGUARD™</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
-    <!-- HEADER -->
     <header class="header">
-
-        <div class="header-left">
-            <p>AGRIGUARD™</p>
-        </div>
-
-        <div class="header-right">
-            <a href="">Chi tiết</a>
-        </div>
-
+        <div class="header-left"><p>AGRIGUARD™</p></div>
+        <div class="header-right"><a href="index.html">Trang chủ</a></div>
     </header>
 
-
-    <!-- MAIN CONTENT -->
     <div class="content">
-
-        <!-- SIDEBAR -->
-        <nav class="sidebar">
-
+        <nav class="sidebar" aria-label="Điều hướng chính">
             <a href="index.html">Trang chủ</a>
-            <a href="suckhoe.html">Sức khoẻ</a>
+            <a href="suckhoe.html" aria-current="page">Sức khỏe</a>
             <a href="tinhtrang.html">Tình trạng</a>
             <a href="baocao.html">Báo cáo</a>
-
         </nav>
 
+        <main class="main live-page plant-health-page">
+            <div class="page-heading">
+                <h1>Sức khỏe cây cẩm tú cầu</h1>
+                <p>Theo dõi hình ảnh nhận dạng và các chỉ số môi trường do ESP32 gửi trực tiếp.</p>
+                <p class="connection-line"><span id="connection-indicator" class="status-dot"></span><span id="connection-status" role="status">Đang kết nối máy chủ...</span><span class="muted-separator">·</span><span id="telemetry-status">Chưa nhận dữ liệu ESP32</span></p>
+            </div>
 
-        <!-- MAIN DASHBOARD -->
-        <main class="main">
-
-            <section class="box" id="ai-summary">
-                <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-
-Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
+            <section class="box image-panel" aria-labelledby="plant-image-title">
+                <div class="section-heading">
+                    <h2 id="plant-image-title">Hình ảnh cây gần nhất</h2>
+                    <span id="image-timestamp" class="small-muted">Chưa có ảnh</span>
+                </div>
+                <div class="plant-image-frame">
+                    <img id="plant-image" alt="Ảnh cây cẩm tú cầu từ camera" hidden>
+                    <div id="image-empty" class="empty-image">Chưa có hình ảnh</div>
+                </div>
+                <div class="recognition-summary">
+                    <div><span class="metric-label">Nhận dạng hình ảnh</span><strong id="plant-classification">Chưa có kết quả</strong></div>
+                    <div><span class="metric-label">Độ tương đồng</span><strong id="plant-similarity">--</strong></div>
+                </div>
             </section>
-            <button href="">Tạo báo cáo mới</button>
 
+            <section class="box metrics-panel" aria-labelledby="environment-title">
+                <div class="section-heading">
+                    <h2 id="environment-title">Điều kiện môi trường</h2>
+                    <span class="small-muted">Cập nhật theo gói dữ liệu ESP32</span>
+                </div>
+                <div class="metric-grid">
+                    <article class="metric-card"><span class="metric-label">Nhiệt độ không khí</span><strong id="health-temperature">--</strong><span class="metric-unit">°C</span></article>
+                    <article class="metric-card"><span class="metric-label">Độ ẩm không khí</span><strong id="health-humidity">--</strong><span class="metric-unit">%</span></article>
+                    <article class="metric-card"><span class="metric-label">Độ ẩm đất</span><strong id="health-soil">--</strong><span class="metric-unit">%</span></article>
+                    <article class="metric-card"><span class="metric-label">Cường độ ánh sáng</span><strong id="health-light">--</strong><span class="metric-unit">lux</span></article>
+                </div>
+                <p id="sensor-note" class="small-muted note-line">Đang chờ dữ liệu cảm biến. Chỉ số chưa được gửi sẽ hiển thị là “--”.</p>
+            </section>
+
+            <section class="box assessment-panel" aria-labelledby="assessment-title">
+                <h2 id="assessment-title">Đánh giá từ camera</h2>
+                <p id="health-assessment">Chưa có ảnh để đánh giá tình trạng cây.</p>
+                <p class="small-muted">Kết quả nhận dạng ảnh chỉ mang tính tham khảo, không thay thế việc kiểm tra trực tiếp cây.</p>
+            </section>
         </main>
-
     </div>
 
+    <script src="live-dashboard.js"></script>
+    <script>
+    (() => {
+        const $ = (id) => document.getElementById(id);
+        const image = $("plant-image");
+        const empty = $("image-empty");
 
-    <!-- REAL-TIME DASHBOARD SCRIPT -->
-    <script src="dashboard.js"></script>
+        function update(state) {
+            if (!state) return;
+            const telemetry = state.telemetry || null;
+            const imageUpdate = state.image || null;
+            const result = imageUpdate && imageUpdate.result ? imageUpdate.result : null;
 
+            AgriGuardLive.setImage(imageUpdate, image, empty);
+            $("image-timestamp").textContent = imageUpdate && imageUpdate.timestamp
+                ? `Chụp lúc ${AgriGuardLive.formatDate(imageUpdate.timestamp)}` : "Chưa có ảnh";
+            const classLabels = {
+                healthy: "Khỏe mạnh",
+                cercospora: "Đốm lá Cercospora",
+                anthracnose: "Bệnh thán thư",
+                powdery_mildew: "Bệnh phấn trắng",
+                gray_mold: "Bệnh mốc xám",
+                unknown: "Chưa xác định"
+            };
+            const prediction = result && result.prediction ? String(result.prediction) : null;
+            $("plant-classification").textContent = prediction
+                ? (classLabels[prediction.toLowerCase()] || prediction) : "Chưa có kết quả";
+            $("plant-similarity").textContent = result && result.similarity !== undefined
+                ? `${AgriGuardLive.formatNumber(Number(result.similarity) * 100, 1)}%` : "--";
+
+            if (result && result.prediction) {
+                const prediction = String(result.prediction).toLowerCase();
+                const labels = {
+                    healthy: "Ảnh được phân loại vào nhóm cây khỏe mạnh.",
+                    cercospora: "Ảnh có đặc điểm gần với nhóm bệnh đốm lá Cercospora.",
+                    anthracnose: "Ảnh có đặc điểm gần với nhóm bệnh thán thư.",
+                    powdery_mildew: "Ảnh có đặc điểm gần với nhóm bệnh phấn trắng.",
+                    gray_mold: "Ảnh có đặc điểm gần với nhóm bệnh mốc xám.",
+                    unknown: "Mô hình chưa thể phân loại ảnh này một cách đáng tin cậy."
+                };
+                $("health-assessment").textContent = labels[prediction]
+                    || `Mô hình nhận dạng: ${result.prediction}. Cần kiểm tra trực tiếp để xác nhận.`;
+            } else {
+                $("health-assessment").textContent = "Chưa có ảnh để đánh giá tình trạng cây.";
+            }
+
+            $("health-temperature").textContent = AgriGuardLive.formatNumber(telemetry && telemetry.temperature_c);
+            $("health-humidity").textContent = AgriGuardLive.formatNumber(telemetry && telemetry.humidity_pct);
+            $("health-soil").textContent = AgriGuardLive.formatNumber(telemetry && telemetry.soil_moisture_pct);
+            $("health-light").textContent = AgriGuardLive.formatNumber(telemetry && telemetry.light_lux, 0);
+            $("sensor-note").textContent = telemetry
+                ? `Gói dữ liệu nhận lúc ${AgriGuardLive.formatDate(telemetry.received_at)}. Dữ liệu thiếu được để trống, không tự ước lượng.`
+                : "Đang chờ dữ liệu cảm biến. Chỉ số chưa được gửi sẽ hiển thị là “--”.";
+            $("telemetry-status").textContent = telemetry && telemetry.received_at
+                ? `Dữ liệu ESP32: ${AgriGuardLive.formatDate(telemetry.received_at)}`
+                : "Chưa nhận dữ liệu ESP32";
+        }
+
+        function connection(state, message) {
+            $("connection-status").textContent = message;
+            const dot = $("connection-indicator");
+            dot.className = `status-dot ${state === "online" ? "is-online" : state === "reconnecting" ? "is-warning" : "is-offline"}`;
+        }
+
+        function tick(state) {
+            const freshness = AgriGuardLive.connectionFreshness(state && state.telemetry);
+            if (freshness === "stale") {
+                $("telemetry-status").textContent = "Dữ liệu ESP32 đã cũ (quá 15 giây)";
+            } else if (freshness === "unknown") {
+                $("telemetry-status").textContent = "Chưa nhận dữ liệu ESP32";
+            }
+        }
+
+        AgriGuardLive.connect(update, connection, tick);
+    })();
+    </script>
 </body>
 </html>

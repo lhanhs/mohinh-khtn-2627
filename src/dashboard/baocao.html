@@ -1,65 +1,133 @@
-
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Bảng tổng quan AGRIGUARD™</title>
-
+    <title>Báo cáo sức khỏe cây | AGRIGUARD™</title>
     <link rel="stylesheet" href="style.css">
+    <style>
+        .main.report-page { display:block; max-width:1100px; }
+        .report-heading { margin-bottom:18px; }
+        .report-heading h1 { font-size:26px; margin-bottom:6px; }
+        .report-heading p { color:#52615d; }
+        .report-panel { width:100%; max-width:none; min-width:0; margin-bottom:16px; }
+        .report-toolbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+        .report-toolbar button { cursor:pointer; margin:0; border-radius:5px; }
+        .report-toolbar button:disabled { opacity:.6; cursor:wait; }
+        .report-status { color:#52615d; font-size:14px; }
+        .report-content { white-space:pre-wrap; line-height:1.75; overflow-wrap:anywhere; }
+        .report-meta { color:#66736f; font-size:13px; margin-top:14px; }
+        .report-note { border-left:4px solid #6f9992; padding:10px 12px; background:#edf3f1; line-height:1.6; }
+        @media (max-width:700px) {
+            .sidebar { width:150px; }
+            .main.report-page { padding:16px; }
+        }
+    </style>
 </head>
-
 <body>
-
-    <!-- HEADER -->
     <header class="header">
-
-        <div class="header-left">
-            <p>AGRIGUARD™</p>
-        </div>
-
-        <div class="header-right">
-            <a href="">Chi tiết</a>
-        </div>
-
+        <div class="header-left"><p>AGRIGUARD™</p></div>
+        <div class="header-right"><a href="index.html">Trang chủ</a></div>
     </header>
 
-
-    <!-- MAIN CONTENT -->
     <div class="content">
-
-        <!-- SIDEBAR -->
-        <nav class="sidebar">
-
+        <nav class="sidebar" aria-label="Điều hướng chính">
             <a href="index.html">Trang chủ</a>
             <a href="suckhoe.html">Sức khoẻ</a>
             <a href="tinhtrang.html">Tình trạng</a>
-            <a href="baocao.html">Báo cáo</a>
-
+            <a href="baocao.html" aria-current="page">Báo cáo</a>
         </nav>
 
+        <main class="main report-page">
+            <div class="report-heading">
+                <h1>Báo cáo sức khỏe cây cẩm tú cầu</h1>
+                <p>Phân tích kết quả nhận dạng ảnh bằng mô hình cục bộ và đưa ra hướng dẫn chăm sóc.</p>
+            </div>
 
-        <!-- MAIN DASHBOARD -->
-        <main class="main">
-
-            <section class="box" id="ai-summary">
-                <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-
-Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
+            <section class="box report-panel">
+                <h2>Tạo báo cáo mới</h2>
+                <p class="report-note">
+                    Báo cáo dựa trên kết quả phân loại ảnh gần nhất. Các chỉ số cảm biến
+                    chưa được máy chủ cung cấp sẽ được đánh dấu là chưa có dữ liệu, không
+                    tự suy đoán.
+                </p>
+                <div class="report-toolbar" style="margin-top:16px">
+                    <button id="generate-report" type="button">Tạo báo cáo sức khỏe</button>
+                    <span id="report-status" class="report-status" role="status" aria-live="polite">
+                        Đang kiểm tra báo cáo gần nhất...
+                    </span>
+                </div>
             </section>
-            <button href="">Tạo báo cáo mới</button>
 
+            <section class="box report-panel" aria-labelledby="report-title">
+                <h2 id="report-title">Kết quả đánh giá</h2>
+                <div id="report-empty" class="report-status">
+                    Chưa có báo cáo. Hãy chụp ảnh hoặc tải ảnh cây lên trang chủ, sau đó tạo báo cáo.
+                </div>
+                <article id="report-content" class="report-content" hidden></article>
+                <p id="report-meta" class="report-meta"></p>
+            </section>
         </main>
-
     </div>
 
+    <script>
+    (() => {
+        const button = document.getElementById("generate-report");
+        const status = document.getElementById("report-status");
+        const content = document.getElementById("report-content");
+        const empty = document.getElementById("report-empty");
+        const meta = document.getElementById("report-meta");
 
-    <!-- REAL-TIME DASHBOARD SCRIPT -->
-    <script src="dashboard.js"></script>
+        function showReport(data) {
+            if (!data || !data.success || !data.report) return;
+            content.textContent = data.report;
+            content.hidden = false;
+            empty.hidden = true;
+            const generated = data.generated_at
+                ? new Date(data.generated_at * 1000).toLocaleString("vi-VN")
+                : "Không rõ";
+            meta.textContent = `Tạo lúc: ${generated} · Bộ máy: ${data.engine || "không rõ"}`;
+            status.textContent = data.translation && data.translation.startsWith("translator_unavailable")
+                ? "Báo cáo đã tạo; dịch vụ dịch hiện không khả dụng."
+                : "Đã tạo báo cáo tiếng Việt.";
+        }
 
+        async function loadLatest() {
+            try {
+                const response = await fetch("/api/report/latest", { cache: "no-store" });
+                if (response.ok) showReport(await response.json());
+                else status.textContent = "Chưa có báo cáo được lưu.";
+            } catch {
+                status.textContent = "Không thể kết nối máy chủ.";
+            }
+        }
+
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+            button.textContent = "Đang phân tích...";
+            status.textContent = "Đang chạy mô hình và chuyển ngữ. Lần đầu có thể mất thời gian tải mô hình.";
+            try {
+                const response = await fetch("/api/report/generate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: "{}",
+                    cache: "no-store"
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || "Không thể tạo báo cáo.");
+                }
+                showReport(data);
+            } catch (error) {
+                status.textContent = error.message;
+            } finally {
+                button.disabled = false;
+                button.textContent = "Tạo báo cáo sức khỏe";
+            }
+        });
+
+        loadLatest();
+    })();
+    </script>
 </body>
 </html>

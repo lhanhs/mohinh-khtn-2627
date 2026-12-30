@@ -1,175 +1,55 @@
-const connectionStatus =
-    document.getElementById("connection-status");
+/* Homepage summary: one live snapshot supplies both camera and plant data. */
+(() => {
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const image = $("result-image");
+    const empty = $("home-image-empty");
 
-const prediction =
-    document.getElementById("prediction");
+    function update(state) {
+        if (!state) return;
+        const telemetry = state.telemetry || null;
+        const imageUpdate = state.image || null;
+        const result = imageUpdate && imageUpdate.result ? imageUpdate.result : null;
 
-const similarity =
-    document.getElementById("similarity");
+        AgriGuardLive.setImage(imageUpdate, image, empty);
+        $("home-image-time").textContent = imageUpdate && imageUpdate.timestamp
+            ? AgriGuardLive.formatDate(imageUpdate.timestamp) : "Chưa có ảnh";
+        const labels = {
+            healthy: "Khỏe mạnh",
+            cercospora: "Đốm lá Cercospora",
+            anthracnose: "Bệnh thán thư",
+            powdery_mildew: "Bệnh phấn trắng",
+            gray_mold: "Bệnh mốc xám",
+            unknown: "Chưa xác định"
+        };
+        const prediction = result && result.prediction ? String(result.prediction) : null;
+        $("home-prediction").textContent = prediction
+            ? (labels[prediction.toLowerCase()] || prediction) : "Chưa có kết quả";
 
-const rejected =
-    document.getElementById("rejected");
-
-const resultImage =
-    document.getElementById("result-image");
-
-const matches =
-    document.getElementById("matches");
-
-const timestamp =
-    document.getElementById("timestamp");
-
-
-// Connect to Python SSE endpoint
-
-const events = new EventSource("/events");
-
-
-// Connection established
-
-events.onopen = function() {
-
-    connectionStatus.textContent =
-        "Connected - Live updates active";
-
-};
-
-
-// Receive Python updates
-
-events.onmessage = function(event) {
-
-    const data = JSON.parse(event.data);
-
-    if (!data.success) return;
-
-    const result = data.result;
-
-    // Prediction
-
-    prediction.textContent =
-        result.prediction ?? "Unknown";
-
-    // Similarity
-
-    similarity.textContent =
-        result.similarity ?? "--";
-
-    // Rejected
-
-    rejected.textContent =
-        result.rejected ?? "--";
-
-    // Image
-
-    resultImage.src =
-        data.image + "?t=" + Date.now();
-
-    resultImage.style.display = "block";
-
-
-    // Other matches
-
-    matches.replaceChildren();
-
-    if (Array.isArray(result.matches)) {
-
-        result.matches.forEach(match => {
-
-            const item = document.createElement("li");
-
-            item.textContent =
-                typeof match === "object"
-                    ? JSON.stringify(match)
-                    : String(match);
-
-            matches.appendChild(item);
-
-        });
-
+        $("home-temperature").textContent = AgriGuardLive.formatNumber(telemetry && telemetry.temperature_c);
+        $("home-humidity").textContent = AgriGuardLive.formatNumber(telemetry && telemetry.humidity_pct);
+        $("home-soil").textContent = AgriGuardLive.formatNumber(telemetry && telemetry.soil_moisture_pct);
+        $("home-light").textContent = AgriGuardLive.formatNumber(telemetry && telemetry.light_lux, 0);
+        $("home-data-time").textContent = telemetry && telemetry.received_at
+            ? `Dữ liệu cảm biến cập nhật: ${AgriGuardLive.formatDate(telemetry.received_at)}`
+            : "Chưa nhận dữ liệu cảm biến.";
     }
 
-
-    // Timestamp
-
-    timestamp.textContent =
-        data.timestamp
-            ? new Date(data.timestamp * 1000).toLocaleString()
-            : new Date().toLocaleString();
-
-};
-
-
-// Connection error
-
-events.onerror = function() {
-
-    connectionStatus.textContent =
-        "Connection interrupted - Reconnecting...";
-
-};
-// =====================================
-// CAMERA REMOTE CONTROL
-// =====================================
-
-
-async function captureNow() {
-    const button = document.getElementById("captureBtn");
-    const status = document.getElementById("cameraStatus");
-
-    console.log("[CAMERA] Button clicked!");
-
-    button.disabled = true;
-    button.textContent = "Đang gửi yêu cầu...";
-    status.textContent = "Đang liên hệ máy chủ...";
-
-    try {
-        const response = await fetch("/api/camera/capture", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "ngrok-skip-browser-warning": "true"
-            },
-            body: JSON.stringify({}),
-            cache: "no-store"
-        });
-
-        const raw = await response.text();
-
-        console.log("[CAMERA] HTTP:", response.status);
-        console.log("[CAMERA] Response:", raw);
-
-        let data;
-
-        try {
-            data = JSON.parse(raw);
-        } catch {
-            throw new Error(
-                `Invalid server response: ${raw.slice(0, 150)}`
-            );
-        }
-
-        if (!response.ok || !data.success) {
-            throw new Error(
-                data.error || `HTTP ${response.status}`
-            );
-        }
-
-        status.textContent =
-            "Đã gửi lệnh! Đang chờ ESP32-CAM...";
-
-    } catch (error) {
-        console.error("[CAMERA] Capture failed:", error);
-
-        status.textContent = "Lỗi: " + error.message;
-
-    } finally {
-        button.disabled = false;
-        button.textContent = "Chụp ảnh ngay";
+    function connection(state, message) {
+        $("home-connection").lastChild.textContent = ` ${message}`;
+        $("home-indicator").className = `status-dot ${state === "online" ? "is-online" : state === "reconnecting" ? "is-warning" : "is-offline"}`;
     }
-}
 
-// Register click event explicitly
-const captureButton = document.getElementById("captureBtn");
+    function tick(state) {
+        const freshness = AgriGuardLive.connectionFreshness(state && state.telemetry);
+        if (freshness === "stale") {
+            $("home-connection").lastChild.textContent = " ESP32 chưa gửi gói dữ liệu mới trong hơn 15 giây.";
+            $("home-indicator").className = "status-dot is-warning";
+        } else if (freshness === "unknown") {
+            $("home-connection").lastChild.textContent = " Máy chủ đang chờ gói dữ liệu đầu tiên từ ESP32.";
+            $("home-indicator").className = "status-dot is-offline";
+        }
+    }
 
-captureButton.addEventListener("click", captureNow);
+    AgriGuardLive.connect(update, connection, tick);
+})();

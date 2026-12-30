@@ -1,65 +1,158 @@
-
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Bảng tổng quan AGRIGUARD™</title>
-
+    <title>Tình trạng hệ thống | AGRIGUARD™</title>
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-
-    <!-- HEADER -->
     <header class="header">
-
-        <div class="header-left">
-            <p>AGRIGUARD™</p>
-        </div>
-
-        <div class="header-right">
-            <a href="">Chi tiết</a>
-        </div>
-
+        <div class="header-left"><p>AGRIGUARD™</p></div>
+        <div class="header-right"><a href="index.html">Trang chủ</a></div>
     </header>
 
-
-    <!-- MAIN CONTENT -->
     <div class="content">
-
-        <!-- SIDEBAR -->
-        <nav class="sidebar">
-
+        <nav class="sidebar" aria-label="Điều hướng chính">
             <a href="index.html">Trang chủ</a>
-            <a href="suckhoe.html">Sức khoẻ</a>
-            <a href="tinhtrang.html">Tình trạng</a>
+            <a href="suckhoe.html">Sức khỏe</a>
+            <a href="tinhtrang.html" aria-current="page">Tình trạng</a>
             <a href="baocao.html">Báo cáo</a>
-
         </nav>
 
+        <main class="main live-page system-status-page">
+            <div class="page-heading">
+                <h1>Tình trạng hệ thống tự động</h1>
+                <p>Trạng thái ESP32, kết nối cảm biến, chế độ tự động và hoạt động tưới.</p>
+                <p class="connection-line"><span id="system-indicator" class="status-dot"></span><strong id="system-status" role="status">Đang chờ ESP32...</strong><span class="muted-separator">·</span><span id="system-last-seen">Chưa nhận gói dữ liệu</span></p>
+            </div>
 
-        <!-- MAIN DASHBOARD -->
-        <main class="main">
-
-            <section class="box" id="ai-summary">
-                <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
-
-Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
-
-Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
+            <section class="box system-overview" aria-labelledby="overview-title">
+                <h2 id="overview-title">Tổng quan bộ điều khiển</h2>
+                <div class="system-state-grid">
+                    <article class="state-card"><span class="metric-label">Kết nối ESP32</span><strong id="esp32-connectivity">Chưa rõ</strong></article>
+                    <article class="state-card"><span class="metric-label">Chế độ tự động</span><strong id="automation-mode">Chưa có dữ liệu</strong></article>
+                    <article class="state-card"><span class="metric-label">Máy bơm</span><strong id="pump-state">Chưa có dữ liệu</strong></article>
+                    <article class="state-card"><span class="metric-label">Tình trạng thiết bị</span><strong id="device-status">Chưa có dữ liệu</strong></article>
+                </div>
             </section>
-            <button href="">Tạo báo cáo mới</button>
 
+            <section class="box system-details" aria-labelledby="watering-title">
+                <h2 id="watering-title">Lịch sử và thông tin vận hành</h2>
+                <div class="detail-list">
+                    <div><span>Lần tưới gần nhất</span><strong id="last-watered">Chưa có dữ liệu</strong></div>
+                    <div><span>Thời gian hoạt động ESP32</span><strong id="device-uptime">--</strong></div>
+                    <div><span>Cường độ Wi-Fi (RSSI)</span><strong id="wifi-rssi">--</strong></div>
+                    <div><span>Gói dữ liệu gần nhất</span><strong id="telemetry-received">Chưa nhận</strong></div>
+                </div>
+                <p class="small-muted note-line">“Lần tưới gần nhất” ưu tiên thời gian do ESP32 gửi. Nếu firmware không gửi trường này, máy chủ chỉ ghi nhận thời điểm bắt đầu khi phát hiện máy bơm chuyển từ tắt sang bật.</p>
+            </section>
+
+            <section class="box capture-panel" aria-labelledby="capture-title">
+                <h2 id="capture-title">Chụp lại hình ảnh cây</h2>
+                <p>Gửi lệnh yêu cầu ESP32-CAM chụp ảnh. Thiết bị cần tiếp tục kiểm tra lệnh tại <code>/api/camera/command</code> và tải ảnh lên endpoint <code>/upload</code>.</p>
+                <div class="capture-actions">
+                    <button id="capture-button" type="button">Chụp ảnh ngay</button>
+                    <span id="capture-status" class="small-muted" role="status" aria-live="polite">Camera đang chờ lệnh.</span>
+                </div>
+                <div class="capture-preview">
+                    <img id="capture-image" alt="Ảnh camera mới nhất" hidden>
+                    <div id="capture-empty" class="empty-image">Chưa có hình ảnh</div>
+                </div>
+                <p id="capture-time" class="small-muted">Ảnh mới nhất: chưa có</p>
+            </section>
         </main>
-
     </div>
 
+    <script src="live-dashboard.js"></script>
+    <script>
+    (() => {
+        const $ = (id) => document.getElementById(id);
+        const button = $("capture-button");
+        const image = $("capture-image");
+        const empty = $("capture-empty");
+        let latestImageTimestamp = null;
+        let waitingForCapture = false;
 
-    <!-- REAL-TIME DASHBOARD SCRIPT -->
-    <script src="dashboard.js"></script>
+        function update(state) {
+            if (!state) return;
+            const telemetry = state.telemetry || null;
+            const imageUpdate = state.image || null;
+            const freshness = AgriGuardLive.connectionFreshness(telemetry);
 
+            const online = freshness === "online";
+            $("esp32-connectivity").textContent = online ? "Đang hoạt động" : freshness === "stale" ? "Mất gói dữ liệu" : "Chưa kết nối";
+            $("system-status").textContent = online ? "Hệ thống đang hoạt động" : freshness === "stale" ? "Dữ liệu đã cũ" : "Chưa nhận dữ liệu từ ESP32";
+            $("system-indicator").className = `status-dot ${online ? "is-online" : freshness === "stale" ? "is-warning" : "is-offline"}`;
+            $("system-last-seen").textContent = telemetry && telemetry.received_at
+                ? `Nhận lúc ${AgriGuardLive.formatDate(telemetry.received_at)}` : "Chưa nhận gói dữ liệu";
+            $("automation-mode").textContent = telemetry && telemetry.automation_enabled !== undefined
+                ? (telemetry.automation_enabled ? "Đã bật" : "Đã tắt") : "Chưa có dữ liệu";
+            $("pump-state").textContent = telemetry && telemetry.pump_on !== undefined
+                ? (telemetry.pump_on ? "Đang bật" : "Đang tắt") : "Chưa có dữ liệu";
+            $("device-status").textContent = telemetry && telemetry.device_status
+                ? telemetry.device_status : (online ? "Đang gửi dữ liệu" : "Chưa xác định");
+            $("last-watered").textContent = telemetry && telemetry.last_watered
+                ? AgriGuardLive.formatDate(telemetry.last_watered) : "Chưa có dữ liệu";
+            $("device-uptime").textContent = telemetry && telemetry.uptime_seconds !== undefined
+                ? `${AgriGuardLive.formatNumber(Number(telemetry.uptime_seconds) / 3600, 1)} giờ` : "--";
+            $("wifi-rssi").textContent = telemetry && telemetry.rssi_dbm !== undefined
+                ? `${AgriGuardLive.formatNumber(telemetry.rssi_dbm, 0)} dBm` : "--";
+            $("telemetry-received").textContent = telemetry && telemetry.received_at
+                ? AgriGuardLive.formatDate(telemetry.received_at) : "Chưa nhận";
+
+            if (imageUpdate && imageUpdate.timestamp !== latestImageTimestamp) {
+                latestImageTimestamp = imageUpdate.timestamp;
+                AgriGuardLive.setImage(imageUpdate, image, empty);
+                $("capture-time").textContent = `Ảnh mới nhất: ${AgriGuardLive.formatDate(imageUpdate.timestamp)}`;
+                if (waitingForCapture) {
+                    $("capture-status").textContent = "Đã nhận ảnh mới từ camera.";
+                    waitingForCapture = false;
+                }
+            }
+        }
+
+        function connection(state, message) {
+            if (state === "online") return;
+            $("system-status").textContent = state === "reconnecting" ? "Đang kết nối lại" : message;
+            $("system-indicator").className = `status-dot ${state === "reconnecting" ? "is-warning" : "is-offline"}`;
+        }
+
+        function tick(state) {
+            const freshness = AgriGuardLive.connectionFreshness(state && state.telemetry);
+            if (freshness === "stale") {
+                $("system-status").textContent = "Dữ liệu ESP32 đã cũ (quá 15 giây)";
+                $("system-indicator").className = "status-dot is-warning";
+                $("esp32-connectivity").textContent = "Không nhận gói mới";
+            } else if (freshness === "unknown") {
+                $("system-status").textContent = "Chưa nhận dữ liệu từ ESP32";
+                $("system-indicator").className = "status-dot is-offline";
+            }
+        }
+
+        button.addEventListener("click", async () => {
+            button.disabled = true;
+            $("capture-status").textContent = "Đang gửi yêu cầu đến máy chủ...";
+            try {
+                const response = await fetch("/api/camera/capture", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: "{}",
+                    cache: "no-store"
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) throw new Error(data.error || `HTTP ${response.status}`);
+                waitingForCapture = true;
+                $("capture-status").textContent = "Đã gửi lệnh. Đang chờ ESP32-CAM chụp và tải ảnh lên...";
+            } catch (error) {
+                $("capture-status").textContent = `Không gửi được lệnh: ${error.message}`;
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        AgriGuardLive.connect(update, connection, tick);
+    })();
+    </script>
 </body>
 </html>
